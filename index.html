@@ -7,51 +7,49 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <header>
+    <h1>Almoxarifado — Controle de Estoque</h1>
+    <p>Cadastro e listagem de materiais</p>
+  </header>
 
-<header>
-  <h1>Almoxarifado — Controle de Estoque</h1>
-  <p>Cadastro e listagem de materiais</p>
-</header>
-
-<main>
-
-  <!-- Formulário de cadastro -->
-  <div class="card">
-    <h2>Cadastrar Material</h2>
-    <div class="form-row">
-      <div class="form-group">
-        <label for="input-nome">Nome do Material</label>
-        <input type="text" id="input-nome" placeholder="Ex: Luvas de procedimento" />
+  <main>
+    <!-- Formulário de cadastro -->
+    <div class="card">
+      <h2>Cadastrar Material</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="input-nome">Nome do Material</label>
+          <input type="text" id="input-nome" placeholder="Ex: Luvas de procedimento" />
+        </div>
+        <div class="form-group">
+          <label for="input-quantidade">Quantidade</label>
+          <input type="number" id="input-quantidade" placeholder="Ex: 10" min="0" />
+        </div>
+        <button id="btn-cadastrar">Cadastrar</button>
       </div>
-      <div class="form-group">
-        <label for="input-quantidade">Quantidade</label>
-        <input type="number" id="input-quantidade" placeholder="Ex: 10" min="0" />
-      </div>
-      <button id="btn-cadastrar">Cadastrar</button>
+      <div id="status"></div>
     </div>
-    <div id="status"></div>
-  </div>
 
-  <!-- Tabela de materiais -->
-  <div class="card">
-    <h2>Materiais em Estoque</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>Nome do Material</th>
-          <th>Quantidade</th>
-        </tr>
-      </thead>
-      <tbody id="lista-materiais">
-        <tr><td colspan="3" class="empty">Carregando materiais...</td></tr>
-      </tbody>
-    </table>
-  </div>
+    <!-- Tabela de materiais -->
+    <div class="card">
+      <h2>Materiais em Estoque</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nome do Material</th>
+            <th>Quantidade</th>
+            <th>Baixa de Estoque</th>
+            <th>Excluir</th>
+          </tr>
+        </thead>
+        <tbody id="lista-materiais">
+          <tr><td colspan="5" class="empty">Carregando materiais...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
 
-</main>
-
-<script src="main.js"></script>
-
+  <script src="main.js"></script>
 </body>
 </html>
