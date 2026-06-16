@@ -1,78 +1,144 @@
-const API_URL = 'https://6a307332a7f8866418d60993.mockapi.io/prova';
+const API_URL = "https://6749a7d255ad32cda479af08.mockapi.io/api/materiais";
 
-const inputNome       = document.getElementById('input-nome');
-const inputQuantidade = document.getElementById('input-quantidade');
-const btnCadastrar    = document.getElementById('btn-cadastrar');
-const listaMateriais  = document.getElementById('lista-materiais');
-const statusDiv       = document.getElementById('status');
+// ─── SPRINT 1: Listar e Cadastrar ────────────────────────────────────────────
 
-// GET — carrega a lista ao abrir a página
-async function carregarMateriais() {
+async function listarMateriais() {
+  const tbody = document.getElementById("lista-materiais");
+  tbody.innerHTML = '<tr><td colspan="5" class="empty">Carregando...</td></tr>';
+
   try {
     const res = await fetch(API_URL);
-    if (!res.ok) throw new Error('Erro ao buscar materiais');
-    const dados = await res.json();
+    const materiais = await res.json();
 
-    if (dados.length === 0) {
-      listaMateriais.innerHTML = '<tr><td colspan="3" class="empty">Nenhum material cadastrado ainda.</td></tr>';
+    if (materiais.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">Nenhum material cadastrado.</td></tr>';
       return;
     }
 
-    listaMateriais.innerHTML = dados.map((item, i) => `
+    tbody.innerHTML = materiais
+      .map(
+        (m) => `
       <tr>
-        <td>${i + 1}</td>
-        <td>${item.nome ?? item.name ?? '—'}</td>
-        <td>${item.quantidade ?? item.quantity ?? '—'}</td>
-      </tr>
-    `).join('');
+        <td>${m.id}</td>
+        <td>${m.nome}</td>
+        <td>${m.quantidade}</td>
+        <td>
+          <input type="number" id="input-retirada" min="1" placeholder="Qtd" style="width:70px" data-id="${m.id}" />
+          <button class="btn-baixar" data-id="${m.id}" data-estoque="${m.quantidade}">Baixar</button>
+        </td>
+        <td>
+          <button class="btn-excluir" data-id="${m.id}">Excluir</button>
+        </td>
+      </tr>`
+      )
+      .join("");
 
+    // Adiciona eventos aos botões após renderizar
+    document.querySelectorAll(".btn-baixar").forEach((btn) => {
+      btn.addEventListener("click", handleBaixar);
+    });
+
+    document.querySelectorAll(".btn-excluir").forEach((btn) => {
+      btn.addEventListener("click", handleExcluir);
+    });
   } catch (err) {
-    listaMateriais.innerHTML = '<tr><td colspan="3" class="empty">Erro ao carregar materiais.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="empty">Erro ao carregar materiais.</td></tr>';
     console.error(err);
   }
 }
 
-// POST — cadastra novo material
-btnCadastrar.addEventListener('click', async () => {
-  const nome       = inputNome.value.trim();
-  const quantidade = inputQuantidade.value.trim();
+document.getElementById("btn-cadastrar").addEventListener("click", async () => {
+  const nome = document.getElementById("input-nome").value.trim();
+  const quantidade = parseInt(document.getElementById("input-quantidade").value);
+  const status = document.getElementById("status");
 
-  if (!nome || quantidade === '') {
-    mostrarStatus('Preencha o nome e a quantidade antes de cadastrar.', false);
+  if (!nome || isNaN(quantidade) || quantidade < 0) {
+    status.textContent = "⚠️ Preencha o nome e uma quantidade válida (≥ 0).";
+    status.className = "erro";
     return;
   }
 
-  btnCadastrar.disabled = true;
-  mostrarStatus('Cadastrando...', null);
-
   try {
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nome, quantidade: Number(quantidade) })
+    await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nome, quantidade }),
     });
 
-    if (!res.ok) throw new Error('Erro no cadastro');
-
-    inputNome.value       = '';
-    inputQuantidade.value = '';
-    mostrarStatus('Material cadastrado com sucesso!', true);
-    await carregarMateriais();
-
+    status.textContent = `✅ Material "${nome}" cadastrado com sucesso!`;
+    status.className = "sucesso";
+    document.getElementById("input-nome").value = "";
+    document.getElementById("input-quantidade").value = "";
+    listarMateriais();
   } catch (err) {
-    mostrarStatus('Erro ao cadastrar. Tente novamente.', false);
+    status.textContent = "❌ Erro ao cadastrar material.";
+    status.className = "erro";
     console.error(err);
-  } finally {
-    btnCadastrar.disabled = false;
   }
 });
 
-function mostrarStatus(msg, sucesso) {
-  statusDiv.textContent = msg;
-  statusDiv.className   = sucesso === true  ? 'status-ok'
-                        : sucesso === false ? 'status-err'
-                        : '';
+// ─── SPRINT 2: Validação, Baixa (PUT) e Exclusão (DELETE) ───────────────────
+
+/**
+ * Valida se a operação de retirada é permitida.
+ * @param {number} estoqueAtual - Quantidade atual em estoque.
+ * @param {number} quantidadeRetirada - Quantidade que se deseja retirar.
+ * @returns {boolean} true se válido, false se inválido.
+ */
+function validarRetirada(estoqueAtual, quantidadeRetirada) {
+  if (quantidadeRetirada <= 0) return false;
+  if (quantidadeRetirada > estoqueAtual) return false;
+  return true;
 }
 
-// Inicia carregando a lista
-carregarMateriais();
+async function handleBaixar(e) {
+  const btn = e.currentTarget;
+  const id = btn.dataset.id;
+  const estoqueAtual = parseInt(btn.dataset.estoque);
+
+  // Pega o input de retirada da mesma linha do botão
+  const inputRetirada = btn.previousElementSibling;
+  const quantidadeRetirada = parseInt(inputRetirada.value);
+
+  if (!validarRetirada(estoqueAtual, quantidadeRetirada)) {
+    alert(
+      `⚠️ Quantidade inválida!\n` +
+        `Estoque atual: ${estoqueAtual}\n` +
+        `Você tentou retirar: ${quantidadeRetirada}\n` +
+        `A quantidade deve ser entre 1 e ${estoqueAtual}.`
+    );
+    return;
+  }
+
+  const novaQuantidade = estoqueAtual - quantidadeRetirada;
+
+  try {
+    await fetch(`${API_URL}/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quantidade: novaQuantidade }),
+    });
+
+    listarMateriais();
+  } catch (err) {
+    alert("❌ Erro ao realizar a baixa de estoque.");
+    console.error(err);
+  }
+}
+
+async function handleExcluir(e) {
+  const id = e.currentTarget.dataset.id;
+
+  if (!confirm("Tem certeza que deseja excluir este material?")) return;
+
+  try {
+    await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+    listarMateriais();
+  } catch (err) {
+    alert("❌ Erro ao excluir material.");
+    console.error(err);
+  }
+}
+
+// ─── Inicialização ────────────────────────────────────────────────────────────
+listarMateriais();
